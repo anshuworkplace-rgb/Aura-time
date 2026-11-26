@@ -460,7 +460,8 @@ export class CelestialJelly3DSceneController {
       viewportHeight !== this.lastViewportH;
     if (
       sizeChanged ||
-      nowMs - this.lastRectQueryMs > 600 ||
+      !this.cachedLensVisible ||
+      nowMs - this.lastRectQueryMs > 150 ||
       !this.lensElement ||
       !this.lensElement.isConnected
     ) {

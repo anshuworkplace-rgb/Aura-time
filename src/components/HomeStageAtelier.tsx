@@ -237,7 +237,6 @@ interface HomeStageOrbitalRailsProps {
  */
 export const HomeStageOrbitalFrame: React.FC<HomeStageOrbitalRailsProps> = ({
   activeSceneId,
-  activeScene,
   onSelectScene,
   status,
   railVisible,
@@ -247,69 +246,62 @@ export const HomeStageOrbitalFrame: React.FC<HomeStageOrbitalRailsProps> = ({
 
   return (
     <>
-      {/* Right-Side Colour Theme Selector (ATMOSPHERE) */}
+      {/* Simplified Right-Side Colour Theme Selector (Compact 5-Orb Vertical Pill) */}
       <aside
         data-testid="home-orbital-spectrum-rail"
         aria-label="Colour Theme Spectrum Selector"
-        className={`hidden md:flex flex-col items-end gap-2 fixed right-2.5 sm:right-5 lg:right-8 top-1/2 -translate-y-1/2 z-30 transition-all duration-700 ${
+        className={`hidden md:flex flex-col items-end gap-2 fixed right-3 sm:right-5 lg:right-7 top-1/2 -translate-y-1/2 z-30 transition-all duration-700 ${
           hiddenDuringSession
             ? 'opacity-0 translate-x-4 pointer-events-none'
             : 'opacity-100 translate-x-0'
         }`}
       >
-        <div className="hidden md:flex px-2.5 pb-0.5 items-center gap-2">
-          <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#A3A1BA]/85">
-            Atmosphere
-          </span>
-          <span
-            className="w-1.5 h-1.5 rounded-full transition-colors duration-500"
-            style={{
-              backgroundColor: activeScene.colors.primary,
-              boxShadow: `0 0 8px ${activeScene.colors.primary}`,
-            }}
-          />
-        </div>
-
-        <div className="flex flex-col gap-1.5 p-1.5 md:p-2 rounded-full md:rounded-2xl aura-glass shadow-2xl">
+        <div
+          role="radiogroup"
+          aria-label="Atmosphere Themes"
+          className="flex flex-col items-center gap-2 p-1.5 rounded-full aura-glass shadow-2xl border border-white/10"
+        >
           {SCENE_LIST.map((scene) => {
             const isSelected = activeSceneId === scene.id;
             return (
               <button
                 key={scene.id}
                 type="button"
+                role="radio"
+                aria-checked={isSelected}
                 data-testid={`home-theme-node-${scene.id}`}
                 onClick={() => onSelectScene(scene.id)}
-                aria-pressed={isSelected}
                 aria-label={`${scene.name} theme`}
-                title={`${scene.name} — ${scene.tagline}`}
-                className={`group flex items-center justify-center md:justify-between gap-3 w-8 h-8 md:w-[176px] lg:w-[184px] md:h-auto p-0 md:px-3.5 md:py-2.5 rounded-full md:rounded-xl text-left transition-all duration-300 cursor-pointer ${
+                title={scene.name}
+                className={`group relative flex items-center justify-center w-7 h-7 rounded-full transition-all duration-300 cursor-pointer ${
                   isSelected
-                    ? 'bg-white/[0.12] md:bg-white/[0.09] text-[#F5F6FF] font-semibold'
-                    : 'text-[#A3A1BA] hover:text-[#F5F6FF] hover:bg-white/[0.05]'
+                    ? 'bg-white/[0.14] scale-105'
+                    : 'hover:bg-white/[0.08]'
                 }`}
                 style={
                   isSelected
                     ? {
-                        boxShadow: `inset 0 0 0 1px ${scene.colors.primary}88`,
+                        boxShadow: `inset 0 0 0 1.5px ${scene.colors.primary}`,
                       }
                     : undefined
                 }
               >
-                <span className="hidden md:inline text-xs tracking-tight truncate">
-                  {scene.name}
-                </span>
-
                 <span
                   className={`w-4 h-4 rounded-full shrink-0 transition-transform duration-300 ${
-                    isSelected ? 'scale-110' : 'group-hover:scale-110'
+                    isSelected ? 'scale-105' : 'group-hover:scale-110'
                   }`}
                   style={{
                     background: `linear-gradient(135deg, ${scene.colors.primary}, ${scene.colors.secondary})`,
                     boxShadow: isSelected
-                      ? `0 0 12px ${scene.colors.primary}CC`
+                      ? `0 0 10px ${scene.colors.primary}CC`
                       : 'none',
                   }}
                 />
+
+                {/* Clean Floating Tooltip Label on Hover */}
+                <span className="pointer-events-none absolute right-full mr-2.5 px-2.5 py-1 rounded-full aura-glass text-[11px] font-medium text-[#F5F6FF] whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 shadow-lg">
+                  {scene.name}
+                </span>
               </button>
             );
           })}

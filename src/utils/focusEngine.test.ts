@@ -1423,3 +1423,154 @@ test('Living Breathing Intelligence, Adaptive Atmosphere Engine, and Spatial Sou
     ['Ocean', 'Rain', 'Forest', 'Wind', 'Singing Bowls', 'Deep Ambient']
   );
 });
+
+test('Next-Generation Liquid Lens Transformation: 4 Aura Intentions, preference-aware recommendations, and Liquid Core optical physics', async () => {
+  const {
+    AURA_INTENT_OPTIONS,
+    computeAuraIntentRecommendation,
+    computeLiquidCoreOpticalParams,
+    detectLiquidCoreGraphicsTier,
+    getAuraIntentById,
+    getAuraIntentByPresetId,
+  } = await import('./breathingEngine');
+
+  // 1. All 4 Aura Intentions are present and properly structured
+  assert.equal(AURA_INTENT_OPTIONS.length, 4);
+  assert.deepEqual(
+    AURA_INTENT_OPTIONS.map((i) => i.name),
+    [
+      'Find My Balance',
+      'Release Tension',
+      'Prepare for Rest',
+      'Find My Focus',
+    ]
+  );
+
+  const focusIntent = getAuraIntentById('focus');
+  assert.equal(focusIntent.presetId, 'box-4-4-4-4');
+  assert.equal(focusIntent.inhaleSeconds, 4);
+  assert.equal(focusIntent.holdInSeconds, 4);
+  assert.equal(focusIntent.exhaleSeconds, 4);
+  assert.equal(focusIntent.holdOutSeconds, 4);
+
+  const restIntent = getAuraIntentByPresetId('wave-6-2-7');
+  assert.equal(restIntent.intentId, 'rest');
+  assert.equal(restIntent.recommendedSceneId, 'night-signal');
+  assert.equal(restIntent.recommendedChamberId, 'celestial-tone');
+
+  // 2. Deterministic Aura Intent recommendations adapt to intention and time of day
+  const focusRec = computeAuraIntentRecommendation({
+    intentOrPresetId: 'box-4-4-4-4',
+    hourOfDay: 10,
+  });
+  assert.equal(focusRec.intentId, 'focus');
+  assert.equal(focusRec.recommendedSceneId, 'electric-quiet');
+  assert.equal(focusRec.recommendedChamberId, 'forest-echo');
+  assert.equal(focusRec.recommendedDurationSeconds, 240);
+
+  const lateNightBalanceRec = computeAuraIntentRecommendation({
+    intentOrPresetId: 'coherent-5-5',
+    hourOfDay: 23,
+  });
+  assert.equal(lateNightBalanceRec.recommendedSceneId, 'night-signal');
+
+  // 3. Liquid Core Optical Physics across all 5 atmospheres & phases
+  const tier = detectLiquidCoreGraphicsTier();
+  assert.equal(
+    tier === 'webgpu-ready' ||
+      tier === 'webgl2-optical' ||
+      tier === 'canvas2d-fallback',
+    true
+  );
+
+  for (const sceneId of [
+    'deep-current',
+    'chromatic-flow',
+    'night-signal',
+    'electric-quiet',
+    'solar-drift',
+  ] as const) {
+    const inhaleOpt = computeLiquidCoreOpticalParams({
+      sceneId,
+      expansion: 0.9,
+      coreBrightness: 0.92,
+      phase: 'inhale',
+      audioEnergy: 0.35,
+    });
+    const holdOpt = computeLiquidCoreOpticalParams({
+      sceneId,
+      expansion: 1.0,
+      coreBrightness: 0.98,
+      phase: 'hold-in',
+      audioEnergy: 0.1,
+    });
+    assert.equal(inhaleOpt.refractionIndex >= 1.33, true);
+    assert.equal(inhaleOpt.causticLuminance > 0.5, true);
+    assert.equal(
+      holdOpt.harmonicDeformationScale < inhaleOpt.harmonicDeformationScale,
+      true
+    );
+  }
+});
+
+test('Liquid Lens Complete Redesign: strictly 3 modes (Calm, Release, Focus), 5-minute durations, and exact phase instructions', async () => {
+  const {
+    LIQUID_LENS_MODES,
+    breathingModes,
+    getLiquidLensPhaseInstruction,
+    toBreathingPatternConfig,
+  } = await import('./breathingEngine');
+  const { calculateBreathingPhaseAtTime } = await import('./focusEngine');
+
+  assert.equal(LIQUID_LENS_MODES.length, 3);
+  assert.deepEqual(
+    LIQUID_LENS_MODES.map((m) => m.name),
+    ['Calm', 'Release', 'Focus']
+  );
+
+  // Mode 1: Calm (5s in, 0s hold, 5s out, 0s rest, 300s)
+  assert.equal(breathingModes.calm.headline, 'Find Your Balance');
+  assert.equal(breathingModes.calm.inhale, 5);
+  assert.equal(breathingModes.calm.hold, 0);
+  assert.equal(breathingModes.calm.exhale, 5);
+  assert.equal(breathingModes.calm.rest, 0);
+  assert.equal(breathingModes.calm.duration, 300);
+  assert.equal(breathingModes.calm.beginButtonLabel, 'Begin Calm');
+
+  // Mode 2: Release (4s in, 0s hold, 6s out, 0s rest, 300s)
+  assert.equal(breathingModes.release.headline, 'Release Tension');
+  assert.equal(breathingModes.release.inhale, 4);
+  assert.equal(breathingModes.release.hold, 0);
+  assert.equal(breathingModes.release.exhale, 6);
+  assert.equal(breathingModes.release.rest, 0);
+  assert.equal(breathingModes.release.duration, 300);
+  assert.equal(breathingModes.release.beginButtonLabel, 'Begin Release');
+
+  // Mode 3: Focus (4s in, 4s hold, 4s out, 4s rest, 300s)
+  assert.equal(breathingModes.focus.headline, 'Find Your Focus');
+  assert.equal(breathingModes.focus.inhale, 4);
+  assert.equal(breathingModes.focus.hold, 4);
+  assert.equal(breathingModes.focus.exhale, 4);
+  assert.equal(breathingModes.focus.rest, 4);
+  assert.equal(breathingModes.focus.duration, 300);
+  assert.equal(breathingModes.focus.beginButtonLabel, 'Begin Focus');
+
+  // Phase instructions match specification
+  assert.equal(getLiquidLensPhaseInstruction('inhale'), 'Breathe in');
+  assert.equal(getLiquidLensPhaseInstruction('hold-in'), 'Hold gently');
+  assert.equal(getLiquidLensPhaseInstruction('exhale'), 'Breathe out');
+  assert.equal(getLiquidLensPhaseInstruction('hold-out'), 'Rest');
+
+  // Verify Release 4-6 cycle transitions at t=3.5s (inhale) and t=5.0s (exhale)
+  const releasePattern = toBreathingPatternConfig(breathingModes.release);
+  assert.equal(
+    calculateBreathingPhaseAtTime(releasePattern, 3.5).phase,
+    'inhale'
+  );
+  assert.equal(
+    calculateBreathingPhaseAtTime(releasePattern, 5.0).phase,
+    'exhale'
+  );
+});
+
+

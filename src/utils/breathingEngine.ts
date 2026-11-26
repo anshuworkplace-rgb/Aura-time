@@ -630,3 +630,513 @@ export const SPATIAL_SOUND_CATALOG: readonly SpatialSoundOption[] = [
     accentHex: '#8A5CFF',
   },
 ] as const;
+
+/**
+ * ============================================================================
+ * STAGE 1 & 3: AURA INTENT — THE FOUR INTENTIONS & INTELLIGENT RECOMMENDATIONS
+ * ============================================================================
+ */
+export type AuraIntentId = 'balance' | 'release' | 'rest' | 'focus';
+
+export interface AuraIntentOption {
+  intentId: AuraIntentId;
+  presetId: BreathingPresetId;
+  name: string;
+  subtitle: string;
+  description: string;
+  inhaleSeconds: number;
+  holdInSeconds: number;
+  exhaleSeconds: number;
+  holdOutSeconds: number;
+  recommendedDurationSeconds: number;
+  recommendedSceneId: FocusSceneId;
+  recommendedSceneName: string;
+  recommendedChamberId: ChamberId;
+  recommendedSoundLabel: string;
+  rationale: string;
+}
+
+/**
+ * The four established Aura Intentions for Liquid Lens:
+ * 1. Find My Balance (coherent-5-5)
+ * 2. Release Tension (deep-rest-4-7-8, gentle 4-6 rhythm)
+ * 3. Prepare for Rest (wave-6-2-7, 5-7 evening rhythm)
+ * 4. Find My Focus (box-4-4-4-4, 4-4-4-4 symmetrical cadence)
+ */
+export const AURA_INTENT_OPTIONS: readonly AuraIntentOption[] = [
+  {
+    intentId: 'balance',
+    presetId: 'coherent-5-5',
+    name: 'Find My Balance',
+    subtitle: '5s Inhale · 5s Exhale',
+    description:
+      'A steady, balanced breathing rhythm to help you reset, regain composure, and find a moment of clarity.',
+    inhaleSeconds: 5,
+    holdInSeconds: 0,
+    exhaleSeconds: 5,
+    holdOutSeconds: 0,
+    recommendedDurationSeconds: 180,
+    recommendedSceneId: 'deep-current',
+    recommendedSceneName: 'Deep Current',
+    recommendedChamberId: 'ocean-drift',
+    recommendedSoundLabel: 'Ocean',
+    rationale:
+      'Symmetrical 5s resonance breathing pairs naturally with Deep Current and Ocean swells for an effortless everyday reset.',
+  },
+  {
+    intentId: 'release',
+    presetId: 'deep-rest-4-7-8',
+    name: 'Release Tension',
+    subtitle: '4s Inhale · 6s Exhale',
+    description:
+      'A gentle breathing rhythm with a longer exhale to help you slow down and release the tension of a demanding day.',
+    inhaleSeconds: 4,
+    holdInSeconds: 0,
+    exhaleSeconds: 6,
+    holdOutSeconds: 0,
+    recommendedDurationSeconds: 240,
+    recommendedSceneId: 'chromatic-flow',
+    recommendedSceneName: 'Chromatic Flow',
+    recommendedChamberId: 'rain-chamber',
+    recommendedSoundLabel: 'Rain',
+    rationale:
+      'An unhurried 4s-in, 6s-out release softens physical tension alongside warm Chromatic Flow light and gentle Rain.',
+  },
+  {
+    intentId: 'rest',
+    presetId: 'wave-6-2-7',
+    name: 'Prepare for Rest',
+    subtitle: '5s Inhale · 7s Exhale',
+    description:
+      'A slower breathing rhythm designed to create a peaceful transition into your evening rest.',
+    inhaleSeconds: 5,
+    holdInSeconds: 0,
+    exhaleSeconds: 7,
+    holdOutSeconds: 0,
+    recommendedDurationSeconds: 300,
+    recommendedSceneId: 'night-signal',
+    recommendedSceneName: 'Night Signal',
+    recommendedChamberId: 'celestial-tone',
+    recommendedSoundLabel: 'Singing Bowls',
+    rationale:
+      'Extended 7s exhales quiet the evening mind within Night Signal violet light and soft harmonic Singing Bowls.',
+  },
+  {
+    intentId: 'focus',
+    presetId: 'box-4-4-4-4',
+    name: 'Find My Focus',
+    subtitle: '4s In · 4s Hold · 4s Out · 4s Rest',
+    description:
+      'A poised four-phase cadence that anchors attention, clears mental noise, and prepares you for deep concentration.',
+    inhaleSeconds: 4,
+    holdInSeconds: 4,
+    exhaleSeconds: 4,
+    holdOutSeconds: 4,
+    recommendedDurationSeconds: 240,
+    recommendedSceneId: 'electric-quiet',
+    recommendedSceneName: 'Electric Quiet',
+    recommendedChamberId: 'forest-echo',
+    recommendedSoundLabel: 'Forest',
+    rationale:
+      'Balanced 4-phase box cadence steadies attention inside Electric Quiet bioluminescence and calm Forest air.',
+  },
+] as const;
+
+export function getAuraIntentByPresetId(
+  presetId?: string | null
+): AuraIntentOption {
+  return (
+    AURA_INTENT_OPTIONS.find((item) => item.presetId === presetId) ??
+    AURA_INTENT_OPTIONS[0]
+  );
+}
+
+export function getAuraIntentById(
+  intentId?: string | null
+): AuraIntentOption {
+  return (
+    AURA_INTENT_OPTIONS.find((item) => item.intentId === intentId) ??
+    AURA_INTENT_OPTIONS[0]
+  );
+}
+
+export interface AuraIntentRecommendation {
+  intentId: AuraIntentId;
+  intentName: string;
+  presetId: BreathingPresetId;
+  patternSummary: string;
+  recommendedDurationSeconds: number;
+  recommendedSceneId: FocusSceneId;
+  recommendedSceneName: string;
+  recommendedChamberId: ChamberId;
+  recommendedSoundLabel: string;
+  calmRationale: string;
+  source: 'deterministic' | 'gemini';
+}
+
+/**
+ * Computes a calm, non-intrusive recommendation when a user selects one of the four Aura Intentions.
+ * Respects user preferences while offering a one-click atmosphere & sound pairing.
+ */
+export function computeAuraIntentRecommendation(params: {
+  intentOrPresetId: string;
+  preferredDurationSeconds?: number;
+  hourOfDay?: number;
+}): AuraIntentRecommendation {
+  const matched =
+    AURA_INTENT_OPTIONS.find(
+      (item) =>
+        item.intentId === params.intentOrPresetId ||
+        item.presetId === params.intentOrPresetId
+    ) ?? AURA_INTENT_OPTIONS[0];
+
+  const patternSummary = formatPatternCadenceSummary(matched);
+  const hour =
+    typeof params.hourOfDay === 'number' &&
+    params.hourOfDay >= 0 &&
+    params.hourOfDay <= 23
+      ? params.hourOfDay
+      : null;
+
+  let recommendedSceneId = matched.recommendedSceneId;
+  let recommendedSceneName = matched.recommendedSceneName;
+  let calmRationale = matched.rationale;
+
+  // Subtle time-of-day adaptation if late evening (21:00 - 04:00) and user picks Balance
+  if (
+    matched.intentId === 'balance' &&
+    hour !== null &&
+    (hour >= 21 || hour <= 4)
+  ) {
+    recommendedSceneId = 'night-signal';
+    recommendedSceneName = 'Night Signal';
+    calmRationale =
+      'Late-evening 5s·5s balance paired with low-glare Night Signal lighting and calm Ocean tide.';
+  }
+
+  return {
+    intentId: matched.intentId,
+    intentName: matched.name,
+    presetId: matched.presetId,
+    patternSummary,
+    recommendedDurationSeconds: matched.recommendedDurationSeconds,
+    recommendedSceneId,
+    recommendedSceneName,
+    recommendedChamberId: matched.recommendedChamberId,
+    recommendedSoundLabel: matched.recommendedSoundLabel,
+    calmRationale,
+    source: 'deterministic',
+  };
+}
+
+/**
+ * ============================================================================
+ * STAGE 2: THE LIQUID CORE — PROGRESSIVE OPTICAL & REFRACTIVE RENDERING ENGINE
+ * ============================================================================
+ */
+export type LiquidCoreGraphicsTier =
+  | 'webgpu-ready'
+  | 'webgl2-optical'
+  | 'canvas2d-fallback';
+
+export function detectLiquidCoreGraphicsTier(): LiquidCoreGraphicsTier {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') {
+    return 'webgl2-optical';
+  }
+  const nav = navigator as Navigator & { gpu?: unknown };
+  if (nav.gpu) {
+    return 'webgpu-ready';
+  }
+  try {
+    const testCanvas = document.createElement('canvas');
+    if (testCanvas.getContext('webgl2')) {
+      return 'webgl2-optical';
+    }
+  } catch {
+    // fallback safely
+  }
+  return 'canvas2d-fallback';
+}
+
+export interface LiquidCoreOpticalState {
+  sceneId: FocusSceneId;
+  /** Index of refraction (1.33 water .. 1.52 crown optical glass) */
+  refractionIndex: number;
+  /** Fresnel rim falloff exponent */
+  fresnelExponent: number;
+  /** Chromatic aberration / iridescence radial offset in pixels */
+  chromaticDispersionPx: number;
+  /** Subsurface internal caustic filament intensity (0..1) */
+  causticLuminance: number;
+  /** Specular top-dome reflection alpha (0..0.42) */
+  specularDomeAlpha: number;
+  /** Counter-refractive bottom rim glow alpha (0..0.48) */
+  bottomRefractionAlpha: number;
+  /** Smooth breathing deformation harmonic scale */
+  harmonicDeformationScale: number;
+}
+
+const SCENE_OPTICAL_BASE: Record<
+  FocusSceneId,
+  {
+    ior: number;
+    fresnel: number;
+    dispersion: number;
+    causticBase: number;
+  }
+> = {
+  'deep-current': {
+    ior: 1.38,
+    fresnel: 2.8,
+    dispersion: 2.2,
+    causticBase: 0.78,
+  },
+  'chromatic-flow': {
+    ior: 1.46,
+    fresnel: 2.4,
+    dispersion: 3.4,
+    causticBase: 0.86,
+  },
+  'night-signal': {
+    ior: 1.36,
+    fresnel: 3.1,
+    dispersion: 1.8,
+    causticBase: 0.7,
+  },
+  'electric-quiet': {
+    ior: 1.42,
+    fresnel: 2.6,
+    dispersion: 2.6,
+    causticBase: 0.82,
+  },
+  'solar-drift': {
+    ior: 1.4,
+    fresnel: 2.7,
+    dispersion: 2.4,
+    causticBase: 0.76,
+  },
+};
+
+/**
+ * Computes real-time optical material parameters for the Liquid Core orb
+ * based on the active atmosphere, breathing phase kinematics, and audio energy.
+ */
+export function computeLiquidCoreOpticalParams(params: {
+  sceneId: FocusSceneId;
+  expansion: number; // 0..1
+  coreBrightness: number;
+  phase: 'inhale' | 'hold-in' | 'exhale' | 'hold-out';
+  audioEnergy?: number;
+  reducedMotion?: boolean;
+}): LiquidCoreOpticalState {
+  const base =
+    SCENE_OPTICAL_BASE[params.sceneId] ?? SCENE_OPTICAL_BASE['deep-current'];
+  const exp = Math.max(0, Math.min(1, params.expansion));
+  const audio = Math.max(0, Math.min(1, params.audioEnergy ?? 0));
+  const isHold = params.phase === 'hold-in';
+
+  const refractionIndex = Number(
+    (base.ior + exp * 0.06 + audio * 0.02).toFixed(4)
+  );
+  const fresnelExponent = Number(
+    (base.fresnel - exp * 0.35 + (isHold ? 0.25 : 0)).toFixed(4)
+  );
+  const chromaticDispersionPx = params.reducedMotion
+    ? 1.2
+    : Number(
+        (base.dispersion * (0.75 + exp * 0.45 + audio * 0.25)).toFixed(4)
+      );
+  const causticLuminance = Number(
+    Math.min(
+      1,
+      base.causticBase * (0.72 + params.coreBrightness * 0.34 + audio * 0.12)
+    ).toFixed(4)
+  );
+  const specularDomeAlpha = Number(
+    (0.22 + exp * 0.12 + (isHold ? 0.04 : 0)).toFixed(4)
+  );
+  const bottomRefractionAlpha = Number(
+    (0.24 + exp * 0.18 + audio * 0.08).toFixed(4)
+  );
+  const harmonicDeformationScale = params.reducedMotion
+    ? 0.15
+    : isHold
+    ? 0.22
+    : Number((0.68 + exp * 0.32).toFixed(4));
+
+  return {
+    sceneId: params.sceneId,
+    refractionIndex,
+    fresnelExponent,
+    chromaticDispersionPx,
+    causticLuminance,
+    specularDomeAlpha,
+    bottomRefractionAlpha,
+    harmonicDeformationScale,
+  };
+}
+
+/**
+ * ============================================================================
+ * LIQUID LENS COMPLETE REDESIGN: THREE-MODE ARCHITECTURE (CALM, RELEASE, FOCUS)
+ * ============================================================================
+ */
+export type LiquidLensModeId = 'calm' | 'release' | 'focus';
+
+export interface LiquidLensModeConfig {
+  id: LiquidLensModeId;
+  name: 'Calm' | 'Release' | 'Focus';
+  headline: 'Find Your Balance' | 'Release Tension' | 'Find Your Focus';
+  cardDescription: string;
+  description: string;
+  inhale: number;
+  hold: number;
+  exhale: number;
+  rest: number;
+  duration: number; // 300 seconds (5 minutes)
+  durationLabel: '5 MIN';
+  rhythmBadge: string;
+  beginButtonLabel: 'Begin Calm' | 'Begin Release' | 'Begin Focus';
+  presetId: BreathingPresetId;
+  chamberId: ChamberId;
+  palette: {
+    baseBg: string;
+    primaryHex: string;
+    secondaryHex: string;
+    highlightHex: string;
+    ambientGlowCss: string;
+    primaryRgb: [number, number, number];
+    secondaryRgb: [number, number, number];
+    highlightRgb: [number, number, number];
+  };
+}
+
+export const breathingModes: Record<LiquidLensModeId, LiquidLensModeConfig> = {
+  calm: {
+    id: 'calm',
+    name: 'Calm',
+    headline: 'Find Your Balance',
+    cardDescription: 'Gentle breathing for everyday balance.',
+    description:
+      'A gentle rhythm to help you reset, feel balanced, and find a moment of calm.',
+    inhale: 5,
+    hold: 0,
+    exhale: 5,
+    rest: 0,
+    duration: 300,
+    durationLabel: '5 MIN',
+    rhythmBadge: '5s in · 5s out',
+    beginButtonLabel: 'Begin Calm',
+    presetId: 'coherent-5-5',
+    chamberId: 'ocean-drift',
+    palette: {
+      baseBg: '#080E20',
+      primaryHex: '#51D8E8',
+      secondaryHex: '#2DD4BF',
+      highlightHex: '#A5F3FC',
+      ambientGlowCss:
+        'radial-gradient(circle at 50% 42%, rgba(81, 216, 232, 0.16) 0%, rgba(45, 212, 191, 0.09) 38%, rgba(8, 14, 32, 0) 72%)',
+      primaryRgb: [81, 216, 232],
+      secondaryRgb: [45, 212, 191],
+      highlightRgb: [165, 243, 252],
+    },
+  },
+  release: {
+    id: 'release',
+    name: 'Release',
+    headline: 'Release Tension',
+    cardDescription: 'A slower rhythm to help you unwind.',
+    description:
+      'A slower exhale to help you unwind and let go of the moment.',
+    inhale: 4,
+    hold: 0,
+    exhale: 6,
+    rest: 0,
+    duration: 300,
+    durationLabel: '5 MIN',
+    rhythmBadge: '4s in · 6s out',
+    beginButtonLabel: 'Begin Release',
+    presetId: 'deep-rest-4-7-8',
+    chamberId: 'rain-chamber',
+    palette: {
+      baseBg: '#080E20',
+      primaryHex: '#A78BFA',
+      secondaryHex: '#C4B5FD',
+      highlightHex: '#F9A8D4',
+      ambientGlowCss:
+        'radial-gradient(circle at 50% 42%, rgba(167, 139, 250, 0.17) 0%, rgba(249, 168, 212, 0.09) 38%, rgba(8, 14, 32, 0) 72%)',
+      primaryRgb: [167, 139, 250],
+      secondaryRgb: [196, 181, 253],
+      highlightRgb: [249, 168, 212],
+    },
+  },
+  focus: {
+    id: 'focus',
+    name: 'Focus',
+    headline: 'Find Your Focus',
+    cardDescription: 'A structured rhythm for clarity.',
+    description:
+      'A structured breathing rhythm for a moment of clarity and concentration.',
+    inhale: 4,
+    hold: 4,
+    exhale: 4,
+    rest: 4,
+    duration: 300,
+    durationLabel: '5 MIN',
+    rhythmBadge: '4s · 4s · 4s · 4s',
+    beginButtonLabel: 'Begin Focus',
+    presetId: 'box-4-4-4-4',
+    chamberId: 'celestial-tone',
+    palette: {
+      baseBg: '#080E20',
+      primaryHex: '#818CF8',
+      secondaryHex: '#60A5FA',
+      highlightHex: '#C7D2FE',
+      ambientGlowCss:
+        'radial-gradient(circle at 50% 42%, rgba(129, 140, 248, 0.17) 0%, rgba(96, 165, 250, 0.10) 38%, rgba(8, 14, 32, 0) 72%)',
+      primaryRgb: [129, 140, 248],
+      secondaryRgb: [96, 165, 250],
+      highlightRgb: [199, 210, 254],
+    },
+  },
+};
+
+export const LIQUID_LENS_MODES: readonly LiquidLensModeConfig[] = [
+  breathingModes.calm,
+  breathingModes.release,
+  breathingModes.focus,
+] as const;
+
+export function toBreathingPatternConfig(
+  mode: LiquidLensModeConfig
+): BreathingPatternConfig {
+  return {
+    id: mode.presetId,
+    name: mode.name,
+    subtitle: mode.rhythmBadge,
+    description: mode.description,
+    inhaleSeconds: mode.inhale,
+    holdInSeconds: mode.hold,
+    exhaleSeconds: mode.exhale,
+    holdOutSeconds: mode.rest,
+    recommendedDurationSeconds: mode.duration,
+  };
+}
+
+/**
+ * Returns the gentle, human-centered instruction for the active Liquid Lens phase:
+ * - inhale -> "Breathe in"
+ * - hold-in -> "Hold gently"
+ * - exhale -> "Breathe out"
+ * - hold-out -> "Rest"
+ */
+export function getLiquidLensPhaseInstruction(
+  phase: 'inhale' | 'hold-in' | 'exhale' | 'hold-out'
+): 'Breathe in' | 'Hold gently' | 'Breathe out' | 'Rest' {
+  if (phase === 'inhale') return 'Breathe in';
+  if (phase === 'hold-in') return 'Hold gently';
+  if (phase === 'exhale') return 'Breathe out';
+  return 'Rest';
+}
+
+

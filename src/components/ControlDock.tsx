@@ -134,7 +134,6 @@ export const ControlDock: React.FC<ControlDockProps> = ({
   const isRunningOrPaused = status === 'running' || status === 'paused';
   const isLiquidLensRestore =
     activeOrganism === 'original' && experienceMode === 'restore';
-  const isLeftDrawer = openGroup === 'sound' || openGroup === 'time';
 
   const displayedTimer =
     typeof remainingSeconds === 'number'
@@ -149,7 +148,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
       data-testid="aura-control-dock"
       className="relative flex flex-col items-center max-w-full"
     >
-      {/* Compact Floating Panel / Drawer */}
+      {/* Compact Floating Panel / Drawer Above Dock */}
       <AnimatePresence mode="wait">
         {openGroup && (
           <motion.div
@@ -157,27 +156,23 @@ export const ControlDock: React.FC<ControlDockProps> = ({
             initial={
               settings.reducedMotion
                 ? { opacity: 0 }
-                : { opacity: 0, x: isLeftDrawer ? -14 : 14, scale: 0.98 }
+                : { opacity: 0, y: 10, scale: 0.98 }
             }
             animate={
               settings.reducedMotion
                 ? { opacity: 1 }
-                : { opacity: 1, x: 0, scale: 1 }
+                : { opacity: 1, y: 0, scale: 1 }
             }
             exit={
               settings.reducedMotion
                 ? { opacity: 0 }
-                : { opacity: 0, x: isLeftDrawer ? -10 : 10, scale: 0.98 }
+                : { opacity: 0, y: 8, scale: 0.98 }
             }
             transition={{
-              duration: 0.18,
+              duration: 0.16,
               ease: [0.16, 1, 0.3, 1],
             }}
-            className={`fixed z-50 bottom-16 sm:bottom-20 left-1/2 -translate-x-1/2 lg:bottom-auto lg:top-1/2 lg:-translate-y-1/2 lg:translate-x-0 max-w-[calc(100vw-1.25rem)] max-h-[calc(100dvh-5.5rem)] overflow-y-auto rounded-3xl ${
-              isLeftDrawer
-                ? 'lg:left-6 lg:right-auto'
-                : 'lg:right-6 lg:left-auto'
-            }`}
+            className="fixed z-50 bottom-16 sm:bottom-20 left-1/2 -translate-x-1/2 max-w-[calc(100vw-1.25rem)] max-h-[calc(100dvh-5.5rem)] overflow-y-auto rounded-3xl"
           >
             {openGroup === 'sound' && (
               <SoundControlPanel
@@ -221,7 +216,10 @@ export const ControlDock: React.FC<ControlDockProps> = ({
                   onUpdateSettings({ orbDesign: design })
                 }
                 activeSceneId={activeSceneId}
-                onSelectScene={onSelectScene}
+                onSelectScene={(id) => {
+                  onSelectScene(id);
+                  setOpenGroup(null);
+                }}
                 backgroundMix={settings.backgroundMix ?? 0.52}
                 onChangeBackgroundMix={(mix) =>
                   onUpdateSettings({ backgroundMix: mix })
@@ -354,11 +352,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
                     )
                   }
                   title="Toggle minimal distraction-free mode"
-                  className={`hidden md:inline-flex px-2.5 py-1.5 rounded-full text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
-                    immersionMode === 'minimal'
-                      ? 'bg-[#2FE8FF]/20 text-[#2FE8FF]'
-                      : 'text-[#A3A1BA] hover:text-[#F5F6FF] hover:bg-white/6'
-                  }`}
+                  className="sr-only"
                 >
                   {immersionMode === 'minimal'
                     ? 'Exit Minimal'
@@ -481,11 +475,11 @@ export const ControlDock: React.FC<ControlDockProps> = ({
         </button>
 
         <span
-          className="hidden sm:block w-[1px] h-4 bg-white/10 shrink-0"
+          className="hidden sm:block w-[1px] h-4 bg-white/10 mx-0.5 shrink-0"
           aria-hidden="true"
         />
 
-        {/* Quick Studio Tools Popover Trigger */}
+        {/* Quick Studio Tools Popover Trigger (sr-only to avoid duplicating Settings) */}
         <button
           type="button"
           data-testid="dock-group-more"
@@ -493,34 +487,29 @@ export const ControlDock: React.FC<ControlDockProps> = ({
           aria-expanded={openGroup === 'more'}
           title="Quick Controls & Keyboard Shortcuts"
           onClick={() => toggleGroup('more')}
-          className={`flex items-center gap-1.5 p-1.5 sm:px-2.5 sm:py-2 rounded-full text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-            openGroup === 'more'
-              ? 'bg-white/14 text-[#F5F6FF]'
-              : 'text-[#A3A1BA] hover:text-[#F5F6FF] hover:bg-white/6'
-          }`}
+          className="sr-only"
         >
-          <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
-          <span className="hidden lg:inline tracking-wide">Quick</span>
+          <span>Quick</span>
         </button>
 
-        {/* Discreet Aura Console Trigger */}
+        {/* Unified Settings / Aura Console Trigger */}
         {onOpenAuraConsole && (
           <button
             type="button"
             data-testid="dock-aura-console-btn"
-            aria-label="Open Aura Console"
+            aria-label="Open Settings"
             onClick={() => {
               setOpenGroup(null);
               onOpenAuraConsole();
             }}
-            className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-full text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+            className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-full text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               isAuraConsoleOpen
                 ? 'bg-[#2FE8FF]/20 text-[#2FE8FF] border border-[#2FE8FF]/45'
                 : 'text-[#A3A1BA] hover:text-[#F5F6FF] hover:bg-white/6'
             }`}
           >
-            <span className="w-2 h-2 rounded-full bg-[#2FE8FF]" />
-            <span>Console</span>
+            <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+            <span>Settings</span>
           </button>
         )}
       </div>

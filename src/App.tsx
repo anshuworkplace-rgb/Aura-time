@@ -369,32 +369,40 @@ export default function App() {
       });
       setIsSoundPlaying(true);
 
-      if (status === 'idle' || status === 'completed') {
-        const startSecs = durationMinutes * 60;
-        setPhase('focus');
-        setTotalSeconds(startSecs);
-        setRemainingSeconds(startSecs);
-        setLastCompletedSession(null);
-        setScrubberOpen(false);
-        targetEndTimestampRef.current = Date.now() + startSecs * 1000;
-        setStatus('running');
-        trackProductEvent(
-          'first_session_started',
-          settings.productAnalyticsConsent !== false,
-          { durationMinutes, sceneId, chamberId: normalized }
-        );
-      } else if (status === 'paused') {
-        targetEndTimestampRef.current = Date.now() + remainingSeconds * 1000;
-        setStatus('running');
+      const isRestoreView =
+        (settings.orbDesign ?? 'celestial-jelly') === 'original' &&
+        liquidLensMode === 'restore';
+
+      if (!isRestoreView) {
+        if (status === 'idle' || status === 'completed') {
+          const startSecs = durationMinutes * 60;
+          setPhase('focus');
+          setTotalSeconds(startSecs);
+          setRemainingSeconds(startSecs);
+          setLastCompletedSession(null);
+          setScrubberOpen(false);
+          targetEndTimestampRef.current = Date.now() + startSecs * 1000;
+          setStatus('running');
+          trackProductEvent(
+            'first_session_started',
+            settings.productAnalyticsConsent !== false,
+            { durationMinutes, sceneId, chamberId: normalized }
+          );
+        } else if (status === 'paused') {
+          targetEndTimestampRef.current = Date.now() + remainingSeconds * 1000;
+          setStatus('running');
+        }
       }
       // When already running, changing the sound deliberately leaves the
       // timer deadline and remaining time untouched.
     },
     [
       durationMinutes,
+      liquidLensMode,
       remainingSeconds,
       sceneId,
       settings.ambienceVolume,
+      settings.orbDesign,
       settings.productAnalyticsConsent,
       status,
       updateSettings,
@@ -1069,7 +1077,7 @@ export default function App() {
 
   const primaryActionText =
     status === 'idle'
-      ? 'Begin Focus'
+      ? 'Begin'
       : status === 'running'
       ? 'Pause'
       : status === 'paused'
@@ -1168,8 +1176,8 @@ export default function App() {
           />
         </div>
 
-        {/* Zone 3: Discreet Aura Console Entry Point & Today's Rhythm Signal */}
-        <div className="order-2 sm:order-3 flex items-center gap-1.5 sm:gap-2 shrink-0">
+        {/* Zone 3: Discreet Today's Rhythm Signal & Install Action */}
+        <div className="order-2 sm:order-3 flex items-center gap-2 sm:gap-3 shrink-0">
           <PWAInstallButton compact />
 
           <button
@@ -1177,7 +1185,7 @@ export default function App() {
             data-testid="header-about-btn"
             onClick={() => setActiveOverlay('landing')}
             title="About Aura Time & Aura Plus"
-            className="hidden md:inline-flex items-center gap-1.5 py-1 px-2.5 rounded-full aura-glass text-[11px] text-[#A3A1BA] hover:text-[#F5F6FF] transition-colors cursor-pointer"
+            className="sr-only"
           >
             <BookOpen className="w-3 h-3 text-[#2FE8FF]" />
             <span>About</span>
@@ -1188,7 +1196,7 @@ export default function App() {
             data-testid="today-signal-btn"
             onClick={() => handleOpenAuraConsole('my-rhythm')}
             title="Open My Rhythm in Aura Console"
-            className="font-mono tabular-nums text-[11px] sm:text-xs text-[#A3A1BA] hover:text-[#F5F6FF] transition-colors py-1 px-2.5 rounded-full aura-glass cursor-pointer whitespace-nowrap shrink-0"
+            className="font-mono tabular-nums text-[11px] sm:text-xs text-[#A3A1BA] hover:text-[#F5F6FF] transition-colors py-1 px-2 rounded-full cursor-pointer whitespace-nowrap shrink-0"
           >
             {formatTodaySignal(todayMinutes)}
           </button>
@@ -1205,11 +1213,7 @@ export default function App() {
               }
             }}
             title="Aura Console · My Rhythm, Preferences & Personal Data"
-            className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-medium transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0 ${
-              isAuraConsoleOpen
-                ? 'bg-[#2FE8FF]/20 text-[#F5F6FF] border border-[#2FE8FF]/55 shadow-[0_0_16px_rgba(47,232,255,0.22)]'
-                : 'aura-glass text-[#A3A1BA] hover:text-[#F5F6FF]'
-            }`}
+            className="sr-only"
           >
             <SlidersHorizontal className="w-3.5 h-3.5 text-[#2FE8FF] shrink-0" />
             <span>Aura Console</span>
@@ -1285,35 +1289,8 @@ export default function App() {
       {isLiquidLensRestoreView && (
         <main
           data-testid="liquid-lens-sanctuary-view"
-          className="relative z-20 flex-1 min-h-0 flex flex-col items-center justify-between pt-16 sm:pt-14 pb-2 sm:pb-3 px-3 sm:px-4 overflow-y-auto"
+          className="relative z-20 flex-1 min-h-0 flex flex-col items-center justify-center pt-16 sm:pt-14 pb-3 sm:pb-4 px-3 sm:px-6 overflow-y-auto"
         >
-          <HomeStageOrbitalFrame
-            stageLayout={stageLayout}
-            orbDesign={activeOrganism}
-            onSelectOrbDesign={(orbDesign) =>
-              handleSelectOrganism(orbDesign, {
-                experienceMode:
-                  orbDesign === 'original' ? 'restore' : 'focus',
-              })
-            }
-            activeSceneId={sceneId}
-            activeScene={activeScene}
-            onSelectScene={handleSelectScene}
-            activeChamber={activeChamber}
-            onSelectChamber={handleSelectSoundscape}
-            isSoundPlaying={isSoundPlaying}
-            onToggleSound={() => setIsSoundPlaying((prev) => !prev)}
-            onCycleChamber={() => {
-              const idx = CHAMBERS.findIndex((c) => c.id === chamberId);
-              const next = CHAMBERS[(idx + 1) % CHAMBERS.length];
-              handleSelectSoundscape(next.id);
-            }}
-            durationMinutes={durationMinutes}
-            onChangeDuration={handleChangeDuration}
-            status={status}
-            railVisible={railVisible}
-          />
-
           <LiquidLensExperience
             interaction={sanctuaryInteractionContract}
             restoreCompatibility={restoreCompatibilityContract}
@@ -1327,43 +1304,6 @@ export default function App() {
               }
             }}
           />
-
-          {/* Persistent Control Center Dock */}
-          <div className="w-full flex justify-center px-3 mt-1 shrink-0">
-            <ControlDock
-              activeOrganism={activeOrganism}
-              experienceMode={experienceMode}
-              remainingSeconds={remainingSeconds}
-              onOpenAuraConsole={() =>
-                handleOpenAuraConsole(activeConsoleSection)
-              }
-              isAuraConsoleOpen={isAuraConsoleOpen}
-              status={status}
-              primaryActionText={primaryActionText}
-              onPrimaryAction={handlePrimaryAction}
-              durationMinutes={durationMinutes}
-              onChangeDuration={handleChangeDuration}
-              onAddMinutes={handleAddMinutes}
-              scrubberOpen={scrubberOpen}
-              onToggleScrubber={() => setScrubberOpen((prev) => !prev)}
-              primaryChamberId={chamberId}
-              onSelectPrimaryChamber={handleSelectSoundscape}
-              isSoundPlaying={isSoundPlaying}
-              onToggleSound={() => setIsSoundPlaying((prev) => !prev)}
-              activeSceneId={sceneId}
-              onSelectScene={handleSelectScene}
-              immersionMode={immersionMode}
-              onChangeImmersionMode={setImmersionMode}
-              settings={settings}
-              onUpdateSettings={updateSettings}
-              isFloatingOpen={isFloatingOpen}
-              onToggleFloating={() => setIsFloatingOpen((prev) => !prev)}
-              onToggleFullScreen={toggleBrowserFullScreen}
-              onCompleteSession={() => handleFinalizeSession(true)}
-              onResetSession={handleReset}
-              onOpenOverlay={(ov) => setActiveOverlay(ov)}
-            />
-          </div>
         </main>
       )}
 
@@ -1502,11 +1442,11 @@ export default function App() {
                   onStartAgain={handlePrimaryAction}
                 />
 
-                {/* Subtle Aura Intelligence Smart Recommendation Pill when Idle */}
+                {/* Subtle Aura Intelligence Smart Recommendation Pill (sr-only to keep stage uncluttered) */}
                 {status === 'idle' && topRecommendation && (
                   <div
                     data-testid="focus-stage-recommendation-pill"
-                    className="hidden sm:inline-flex items-center gap-2 mt-1.5 px-3 py-1 rounded-full bg-white/[0.03] hover:bg-white/[0.06] border border-white/10 text-[11px] text-[#A3A1BA] transition-colors"
+                    className="sr-only"
                   >
                     <Sparkles className="w-3 h-3 text-[#2FE8FF] shrink-0" />
                     <span className="truncate max-w-xs">
@@ -1515,7 +1455,6 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => handleApplyRecommendation(topRecommendation)}
-                      className="inline-flex items-center gap-1 font-mono text-[10px] text-[#2FE8FF] hover:underline cursor-pointer"
                     >
                       <Play className="w-2.5 h-2.5 fill-current" />
                       <span>Apply</span>

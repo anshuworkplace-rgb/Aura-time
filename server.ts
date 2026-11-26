@@ -371,6 +371,144 @@ Allowed recommendedChamberId values: "rain-chamber", "ocean-drift", "forest-echo
   });
 
   // ---------------------------------------------------------------------------
+  // 3b. Stage 3 Aura Intent Structured Gemini Recommendation Endpoint
+  // ---------------------------------------------------------------------------
+  app.post('/api/ai/aura-intent', async (req, res) => {
+    const rawIntent = String(req.body?.intentId ?? 'balance')
+      .trim()
+      .toLowerCase();
+    const aiConsent = Boolean(req.body?.aiConsent);
+    const hourOfDay = Number(req.body?.hourOfDay ?? 12);
+
+    const DETERMINISTIC_INTENTS: Record<
+      string,
+      {
+        intentId: string;
+        intentName: string;
+        presetId: string;
+        recommendedDurationSeconds: number;
+        recommendedSceneId: string;
+        recommendedSceneName: string;
+        recommendedChamberId: string;
+        recommendedSoundLabel: string;
+        calmRationale: string;
+      }
+    > = {
+      balance: {
+        intentId: 'balance',
+        intentName: 'Find My Balance',
+        presetId: 'coherent-5-5',
+        recommendedDurationSeconds: 180,
+        recommendedSceneId:
+          hourOfDay >= 21 || hourOfDay <= 4 ? 'night-signal' : 'deep-current',
+        recommendedSceneName:
+          hourOfDay >= 21 || hourOfDay <= 4 ? 'Night Signal' : 'Deep Current',
+        recommendedChamberId: 'ocean-drift',
+        recommendedSoundLabel: 'Ocean',
+        calmRationale:
+          'Symmetrical 5s resonance breathing pairs naturally with Deep Current and Ocean swells for an effortless everyday reset.',
+      },
+      release: {
+        intentId: 'release',
+        intentName: 'Release Tension',
+        presetId: 'deep-rest-4-7-8',
+        recommendedDurationSeconds: 240,
+        recommendedSceneId: 'chromatic-flow',
+        recommendedSceneName: 'Chromatic Flow',
+        recommendedChamberId: 'rain-chamber',
+        recommendedSoundLabel: 'Rain',
+        calmRationale:
+          'An unhurried 4s-in, 6s-out release softens physical tension alongside warm Chromatic Flow light and gentle Rain.',
+      },
+      rest: {
+        intentId: 'rest',
+        intentName: 'Prepare for Rest',
+        presetId: 'wave-6-2-7',
+        recommendedDurationSeconds: 300,
+        recommendedSceneId: 'night-signal',
+        recommendedSceneName: 'Night Signal',
+        recommendedChamberId: 'celestial-tone',
+        recommendedSoundLabel: 'Singing Bowls',
+        calmRationale:
+          'Extended 7s exhales quiet the evening mind within Night Signal violet light and soft harmonic Singing Bowls.',
+      },
+      focus: {
+        intentId: 'focus',
+        intentName: 'Find My Focus',
+        presetId: 'box-4-4-4-4',
+        recommendedDurationSeconds: 240,
+        recommendedSceneId: 'electric-quiet',
+        recommendedSceneName: 'Electric Quiet',
+        recommendedChamberId: 'forest-echo',
+        recommendedSoundLabel: 'Forest',
+        calmRationale:
+          'Balanced 4-phase box cadence steadies attention inside Electric Quiet bioluminescence and calm Forest air.',
+      },
+    };
+
+    const baseRec =
+      DETERMINISTIC_INTENTS[rawIntent] ?? DETERMINISTIC_INTENTS.balance;
+
+    try {
+      const ai = aiConsent ? getGeminiClient() : null;
+      if (!ai) {
+        return res.json({
+          ...baseRec,
+          source: 'deterministic',
+          aiUsed: false,
+        });
+      }
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: `The user arrived in Aura Time Liquid Lens with the intention "${baseRec.intentName}" at hour ${hourOfDay}:00.
+Recommend the most fitting atmosphere (one of: "deep-current", "chromatic-flow", "night-signal", "electric-quiet", "solar-drift"), ambient sound chamber (one of: "ocean-drift", "rain-chamber", "forest-echo", "ember-glow", "celestial-tone", "cosmic-silence"), duration in seconds (120, 180, 240, or 300), and a single serene 1-sentence rationale.`,
+        config: {
+          systemInstruction:
+            'You are Aura Intent for Aura Time Liquid Lens. Return quiet, non-clinical, serene breathing environment recommendations.',
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              recommendedDurationSeconds: { type: Type.INTEGER },
+              recommendedSceneId: { type: Type.STRING },
+              recommendedChamberId: { type: Type.STRING },
+              calmRationale: { type: Type.STRING },
+            },
+            required: [
+              'recommendedDurationSeconds',
+              'recommendedSceneId',
+              'recommendedChamberId',
+              'calmRationale',
+            ],
+          },
+        },
+      });
+
+      const parsed = JSON.parse((response.text ?? '{}').trim());
+      return res.json({
+        ...baseRec,
+        recommendedDurationSeconds:
+          Number(parsed.recommendedDurationSeconds) ||
+          baseRec.recommendedDurationSeconds,
+        recommendedSceneId:
+          parsed.recommendedSceneId || baseRec.recommendedSceneId,
+        recommendedChamberId:
+          parsed.recommendedChamberId || baseRec.recommendedChamberId,
+        calmRationale: parsed.calmRationale || baseRec.calmRationale,
+        source: 'gemini',
+        aiUsed: true,
+      });
+    } catch {
+      return res.json({
+        ...baseRec,
+        source: 'deterministic',
+        aiUsed: false,
+      });
+    }
+  });
+
+  // ---------------------------------------------------------------------------
   // 4. Optional Account & Synchronization Boundary (/api/sync/*)
   // ---------------------------------------------------------------------------
   app.post('/api/sync/register', (req, res) => {

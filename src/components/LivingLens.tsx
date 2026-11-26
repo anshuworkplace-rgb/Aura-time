@@ -1397,26 +1397,23 @@ export const LivingLens: React.FC<LivingLensProps> = ({
       // ======================================================================
       // SHARED: PROGRESS REFRACTION ARC AROUND THE PERIMETER WHEN ACTIVE
       // ======================================================================
-      if (p.status === 'running' || p.status === 'paused') {
-        const is3DOrganism =
-          p.orbDesign === 'celestial-jelly' || p.orbDesign === 'living-bloom';
-        const progressArcRadius = is3DOrganism ? 286 : 224;
+      if (
+        (p.status === 'running' || p.status === 'paused') &&
+        p.orbDesign === 'original'
+      ) {
+        const progressArcRadius = 224;
         const startAng = -Math.PI / 2;
         const remainingRatio = Math.max(0.01, 1 - p.progress);
         const endAng = startAng + Math.PI * 2 * remainingRatio;
 
-        ctx.strokeStyle = is3DOrganism
-          ? 'rgba(245, 246, 255, 0.04)'
-          : 'rgba(245, 246, 255, 0.08)';
-        ctx.lineWidth = is3DOrganism ? 1.0 : 1.5;
+        ctx.strokeStyle = 'rgba(245, 246, 255, 0.08)';
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.arc(cx, cy, progressArcRadius, 0, Math.PI * 2);
         ctx.stroke();
 
-        ctx.strokeStyle = is3DOrganism
-          ? rgbaString(palette.secondaryRgb, 0.28)
-          : palette.secondaryHex;
-        ctx.lineWidth = is3DOrganism ? 1.25 : 2.8;
+        ctx.strokeStyle = palette.secondaryHex;
+        ctx.lineWidth = 2.8;
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.arc(cx, cy, progressArcRadius, startAng, endAng);
@@ -1424,9 +1421,9 @@ export const LivingLens: React.FC<LivingLensProps> = ({
 
         const tx = cx + Math.cos(endAng) * progressArcRadius;
         const ty = cy + Math.sin(endAng) * progressArcRadius;
-        ctx.fillStyle = is3DOrganism ? 'rgba(245, 246, 255, 0.58)' : '#F5F6FF';
+        ctx.fillStyle = '#F5F6FF';
         ctx.beginPath();
-        ctx.arc(tx, ty, is3DOrganism ? 2.4 : 4, 0, Math.PI * 2);
+        ctx.arc(tx, ty, 4, 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -1515,10 +1512,19 @@ export const LivingLens: React.FC<LivingLensProps> = ({
 
   const numeralSizeClass =
     timerTextScale === 'monumental'
-      ? 'text-5xl sm:text-6xl md:text-7xl'
+      ? 'text-6xl sm:text-7xl md:text-[84px]'
       : timerTextScale === 'large'
-      ? 'text-4xl sm:text-5xl md:text-6xl'
-      : 'text-4xl sm:text-4xl md:text-5xl';
+      ? 'text-5xl sm:text-6xl md:text-[74px]'
+      : 'text-5xl sm:text-6xl md:text-[68px]';
+
+  const formattedTime = formatRemainingTime(remainingSeconds);
+  const [minsPart, secsPart] = formattedTime.includes(':')
+    ? formattedTime.split(':')
+    : [formattedTime, '00'];
+  const clampedProgressPercent = Math.min(
+    100,
+    Math.max(0, Math.round(progress * 100))
+  );
 
   // Compute DOM overlay coordinates for the 6 interactive Resonance nodes around the organism
   const domNodesLayout = useMemo(
@@ -1575,30 +1581,14 @@ export const LivingLens: React.FC<LivingLensProps> = ({
           }}
           className="relative z-10 w-[82%] h-[82%] rounded-full cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2FE8FF] bg-transparent group flex items-end justify-center pb-2"
         >
-          {/* Always-Accessible Organism Resonance Pill when closed */}
+          {/* Accessible Organism Resonance Label when closed */}
           {!isResonanceOpen && (
             <span
               data-testid="organism-resonance-badge"
-              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-medium tracking-wide whitespace-nowrap transition-all duration-300 aura-glass border border-white/15 shadow-lg ${
-                isLensHovered
-                  ? 'opacity-100 scale-105 text-[#F5F6FF] border-[#2FE8FF]/55 shadow-[0_0_18px_rgba(47,232,255,0.28)]'
-                  : 'opacity-85 text-[#E5E7F8] hover:opacity-100'
-              }`}
-              style={{
-                boxShadow: `inset 0 0 0 1px ${activeResonancePreset.primaryHex}44`,
-              }}
+              className="sr-only"
             >
-              <span
-                className="w-2 h-2 rounded-full shrink-0 animate-pulse"
-                style={{
-                  backgroundColor: activeResonancePreset.primaryHex,
-                  boxShadow: `0 0 8px ${activeResonancePreset.primaryHex}`,
-                }}
-              />
-              <span className="text-[#2FE8FF] font-semibold">
-                {RESONANCE_MODE_TITLES[orbDesign]}
-              </span>
-              <span className="opacity-50">·</span>
+              <span>{RESONANCE_MODE_TITLES[orbDesign]}</span>
+              <span>·</span>
               <span>{activeResonancePreset.name}</span>
             </span>
           )}
@@ -1812,10 +1802,10 @@ export const LivingLens: React.FC<LivingLensProps> = ({
         )}
       </div>
 
-      {/* Dedicated Balanced Timer & Intention Focal Zone (Cleanly Separated From Organism) */}
+      {/* Horological Chronograph & Session Intention Focal Zone */}
       <div
         data-testid="timer-display-zone"
-        className="relative z-30 mt-2.5 sm:mt-3.5 flex flex-col items-center justify-center text-center px-4 max-w-xl"
+        className="group/chrono relative z-30 mt-1 sm:mt-2 flex flex-col items-center justify-center text-center px-4 max-w-xl"
       >
         {status === 'completed' ? (
           <div
@@ -1911,33 +1901,135 @@ export const LivingLens: React.FC<LivingLensProps> = ({
           </div>
         ) : (
           <>
+            {/* Ambient Optical Backlight Halo behind Numerals */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-x-10 -inset-y-4 rounded-full blur-2xl opacity-55 transition-all duration-700"
+              style={{
+                background: `radial-gradient(circle, ${scene.colors.secondary}24 0%, ${scene.colors.primary}12 52%, transparent 75%)`,
+              }}
+            />
+
             {(status === 'paused' || phase === 'break') && (
-              <span className="text-xs font-medium tracking-wide text-[#FFB08A] mb-1">
+              <span className="relative z-10 text-xs font-medium tracking-wide text-[#FFB08A] mb-1">
                 {status === 'paused' ? 'Paused' : 'Restorative Break'}
               </span>
             )}
 
-            <button
-              type="button"
-              onClick={onPrimaryAction}
-              aria-label={`Remaining focus time ${formatRemainingTime(
-                remainingSeconds
-              )}. Click to ${
-                status === 'running'
-                  ? 'pause'
-                  : status === 'paused'
-                  ? 'resume'
-                  : 'begin'
-              }`}
-              className={`font-display font-medium tracking-[-0.03em] text-[#F5F6FF] tabular-nums leading-none drop-shadow-[0_6px_28px_rgba(7,8,18,0.85)] transition-transform duration-200 hover:scale-[1.01] focus-visible:outline-2 focus-visible:outline-offset-6 focus-visible:outline-[#2FE8FF] rounded-xl cursor-pointer ${numeralSizeClass}`}
+            {/* Main Horological Digital Display with Hover Micro-Steppers */}
+            <div className="relative z-10 flex items-center justify-center gap-3 sm:gap-5">
+              {status === 'idle' && (
+                <button
+                  type="button"
+                  data-testid="chrono-step-minus-5m"
+                  aria-label="Decrease duration by 5 minutes"
+                  title="Decrease by 5m"
+                  onClick={() =>
+                    onChangeDurationMinutes(Math.max(5, durationMinutes - 5))
+                  }
+                  className="opacity-0 group-hover/chrono:opacity-100 focus-visible:opacity-100 transition-all duration-200 font-mono text-[11px] text-[#D6D6EA] hover:text-[#F5F6FF] px-2.5 py-1 rounded-full bg-[#070812]/75 border border-white/12 hover:border-white/25 shadow-md cursor-pointer"
+                >
+                  −5m
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={onPrimaryAction}
+                aria-label={`Remaining focus time ${formattedTime}. Click to ${
+                  status === 'running'
+                    ? 'pause'
+                    : status === 'paused'
+                    ? 'resume'
+                    : 'begin'
+                }`}
+                className={`group/time relative inline-flex items-baseline justify-center font-display font-extralight tracking-[-0.045em] tabular-nums leading-none transition-transform duration-200 hover:scale-[1.015] focus-visible:outline-2 focus-visible:outline-offset-6 focus-visible:outline-[#2FE8FF] rounded-2xl cursor-pointer select-none ${numeralSizeClass}`}
+              >
+                <span className="aura-chrono-digits">{minsPart}</span>
+                <span
+                  aria-hidden="true"
+                  className={`mx-1 sm:mx-1.5 font-light transition-opacity duration-700 -translate-y-[0.06em] ${
+                    status === 'running' ? ' opacity-95' : 'opacity-65'
+                  }`}
+                  style={{
+                    color: scene.colors.secondary,
+                    textShadow: `0 0 18px ${scene.colors.secondary}66`,
+                  }}
+                >
+                  :
+                </span>
+                <span className="aura-chrono-digits opacity-90">{secsPart}</span>
+              </button>
+
+              {status === 'idle' && (
+                <button
+                  type="button"
+                  data-testid="chrono-step-plus-5m"
+                  aria-label="Increase duration by 5 minutes"
+                  title="Increase by 5m"
+                  onClick={() =>
+                    onChangeDurationMinutes(Math.min(180, durationMinutes + 5))
+                  }
+                  className="opacity-0 group-hover/chrono:opacity-100 focus-visible:opacity-100 transition-all duration-200 font-mono text-[11px] text-[#D6D6EA] hover:text-[#F5F6FF] px-2.5 py-1 rounded-full bg-[#070812]/75 border border-white/12 hover:border-white/25 shadow-md cursor-pointer"
+                >
+                  +5m
+                </button>
+              )}
+            </div>
+
+            {/* Precision Horological Horizon Progress Track & Calibration Ticks */}
+            <div
+              data-testid="timer-horizon-scale"
+              aria-hidden="true"
+              className="relative z-10 mt-2.5 mb-1.5 w-48 sm:w-60 flex flex-col items-center gap-1"
             >
-              {formatRemainingTime(remainingSeconds)}
-            </button>
+              <div className="relative w-full h-[2px] rounded-full bg-white/[0.11] overflow-visible">
+                <div
+                  className="h-full rounded-full transition-all duration-500"
+                  style={{
+                    width:
+                      status === 'idle'
+                        ? '100%'
+                        : `${Math.max(2, clampedProgressPercent)}%`,
+                    opacity: status === 'idle' ? 0.38 : 0.95,
+                    background: `linear-gradient(90deg, ${scene.colors.primary}, ${scene.colors.secondary})`,
+                    boxShadow:
+                      status === 'running'
+                        ? `0 0 12px ${scene.colors.secondary}88`
+                        : 'none',
+                  }}
+                />
+                {status !== 'idle' && (
+                  <span
+                    className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2 h-2 rounded-full transition-all duration-500"
+                    style={{
+                      left: `${Math.max(2, clampedProgressPercent)}%`,
+                      backgroundColor: '#F5F6FF',
+                      boxShadow: `0 0 10px ${scene.colors.secondary}`,
+                    }}
+                  />
+                )}
+              </div>
+
+              {/* 5 Micro Horological Calibration Ticks */}
+              <div className="w-full flex items-center justify-between px-[1px]">
+                {[0, 1, 2, 3, 4].map((tick) => (
+                  <span
+                    key={tick}
+                    className={`w-[1px] rounded-full ${
+                      tick === 2
+                        ? 'h-1.5 bg-white/30'
+                        : 'h-1 bg-white/15'
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
 
             {immersionMode !== 'deep' && (
-              <div className="mt-2 min-h-[26px] flex flex-col items-center justify-center">
+              <div className="relative z-10 min-h-[26px] flex flex-col items-center justify-center">
                 {isEditingLabel ? (
-                  <div className="flex flex-col items-center gap-2 p-2.5 rounded-2xl bg-[#070915]/80 backdrop-blur-md border border-white/15 shadow-xl">
+                  <div className="flex flex-col items-center gap-2 p-2.5 rounded-2xl bg-[#070915]/85 backdrop-blur-md border border-white/15 shadow-xl">
                     <input
                       ref={labelInputRef}
                       type="text"
@@ -1974,51 +2066,47 @@ export const LivingLens: React.FC<LivingLensProps> = ({
                     </div>
                   </div>
                 ) : (
-                  <button
-                    type="button"
-                    data-testid="session-intention-trigger"
-                    onClick={() => setIsEditingLabel(true)}
-                    title="Click to set your session intention"
-                    className="text-xs sm:text-sm font-medium text-[#E5E7F8] hover:text-[#F5F6FF] bg-[#070915]/70 hover:bg-[#070915]/85 backdrop-blur-md border border-white/15 shadow-lg transition-all px-3.5 py-1 rounded-full focus-visible:outline-2 focus-visible:outline-[#2FE8FF] cursor-pointer"
-                  >
-                    {sessionLabel.trim() || 'Set session intention…'}
-                  </button>
+                  <div className="flex items-center justify-center gap-2 text-xs sm:text-[13px] text-[#A3A1BA]">
+                    <button
+                      type="button"
+                      data-testid="session-intention-trigger"
+                      onClick={() => setIsEditingLabel(true)}
+                      title="Click to edit session intention"
+                      className="font-medium text-[#D6D6EA] hover:text-[#F5F6FF] underline-offset-4 hover:underline transition-colors px-1 py-0.5 rounded focus-visible:outline-2 focus-visible:outline-[#2FE8FF] cursor-pointer"
+                    >
+                      {sessionLabel.trim() || 'Deep work'}
+                    </button>
+                    <span aria-hidden="true" className="opacity-40">
+                      ·
+                    </span>
+                    <span className="font-mono text-[11px] tabular-nums text-[#A3A1BA]">
+                      {status === 'idle'
+                        ? `${durationMinutes}m session`
+                        : `${clampedProgressPercent}% complete`}
+                    </span>
+                  </div>
                 )}
 
-                {/* Quick Session Presets when Idle (15, 25, 45, 50, 60, 90m + Custom) */}
+                {/* Quick Session Presets kept accessible in DOM without visual duplication above the dock */}
                 {status === 'idle' && !isEditingLabel && (
                   <div
                     data-testid="home-session-presets"
-                    className="mt-2 p-1 rounded-full bg-[#070915]/68 backdrop-blur-md border border-white/14 shadow-lg flex flex-wrap items-center justify-center gap-1"
+                    className="sr-only"
                   >
-                    {FOCUS_PRESET_MINUTES.map((mins) => {
-                      const isCurrent = durationMinutes === mins;
-                      return (
-                        <button
-                          key={mins}
-                          type="button"
-                          data-testid={`stage-preset-${mins}m`}
-                          onClick={() => onChangeDurationMinutes(mins)}
-                          className={`px-2.5 py-0.5 rounded-full font-mono text-[11px] transition-all cursor-pointer ${
-                            isCurrent
-                              ? 'bg-[#2FE8FF]/25 text-[#2FE8FF] border border-[#2FE8FF]/60 font-semibold shadow-[0_0_12px_rgba(47,232,255,0.22)]'
-                              : 'text-[#D6D8EC] hover:text-[#F5F6FF] bg-white/[0.04] hover:bg-white/[0.1] border border-transparent'
-                          }`}
-                        >
-                          {mins}m
-                        </button>
-                      );
-                    })}
+                    {FOCUS_PRESET_MINUTES.map((mins) => (
+                      <button
+                        key={mins}
+                        type="button"
+                        data-testid={`stage-preset-${mins}m`}
+                        onClick={() => onChangeDurationMinutes(mins)}
+                      >
+                        {mins}m
+                      </button>
+                    ))}
                     <button
                       type="button"
                       data-testid="stage-preset-custom"
                       onClick={() => onToggleScrubber(!scrubberOpen)}
-                      className={`px-2.5 py-0.5 rounded-full font-mono text-[11px] transition-all cursor-pointer ${
-                        scrubberOpen ||
-                        !FOCUS_PRESET_MINUTES.includes(durationMinutes)
-                          ? 'bg-[#8A5CFF]/30 text-[#F5F6FF] border border-[#8A5CFF]/60 font-semibold'
-                          : 'text-[#D6D8EC] hover:text-[#F5F6FF] bg-white/[0.04] hover:bg-white/[0.1] border border-transparent'
-                      }`}
                     >
                       Custom
                     </button>

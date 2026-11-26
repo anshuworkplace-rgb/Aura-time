@@ -3,8 +3,8 @@
 
 @layer base {
   :root {
-    --font-display: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif;
-    --font-sans: 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif;
+    --font-display: 'Outfit', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', 'SF Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
     /* AURA TIME Design Tokens */
@@ -54,6 +54,23 @@
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
+}
+
+/* Horological Chronograph Numeral Treatment */
+.aura-chrono-digits {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "zero" 1;
+  background: linear-gradient(
+    180deg,
+    #FFFFFF 0%,
+    #F5F6FF 54%,
+    rgba(206, 212, 242, 0.82) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 10px 32px rgba(4, 6, 16, 0.85));
 }
 
 /* Liquid-glass surfaces engineered for zero WebGL compositor stall */
